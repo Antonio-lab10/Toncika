@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apartmani Tončika – rezervacije</title>
+<meta name="claude:search" content="Aplikacija za praćenje rezervacija apartmana: kalendar zauzetosti s apartmanima u redovima i danima u stupcima, unos i izmjena rezervacija, pretraga slobodnih termina, popunjenost po mjesecima i sigurnosna kopija. Podaci se spremaju na uređaju. Booking calendar, tape chart, planer smještaja.">
+<meta name="theme-color" content="#0F5C6E">
+<meta name="color-scheme" content="light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tončika">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+/* Napomena: namjerno bez CSS varijabli (var) – sve vrijednosti su upisane izravno. */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 16px; line-height: 1.35; color: #14252B; background: #F3F5F3; display: flex; flex-direction: column; overflow: hidden; -webkit-text-size-adjust: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+#hdr { flex: none; background: #0F5C6E; color: #FFFFFF; display: flex; align-items: center; gap: 10px; padding: 8px 12px; padding-top: calc(8px + env(safe-area-inset-top)); padding-left: calc(12px + env(safe-area-inset-left)); padding-right: calc(12px + env(safe-area-inset-right)); }
+#hdr h1 { margin: 0; font-size: 18px; font-weight: 700; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn-new { flex: none; height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: #F7C873; color: #14252B; font-weight: 700; font-size: 16px; }
+
+#banner { flex: none; }
+.bn { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 14px; }
+.bn-backup { background: #FBE7C2; color: #5A3A00; border-bottom: 1px solid #E0BC78; }
+.bn-warn { background: #FDECEA; color: #6E1A11; border-bottom: 1px solid #D98C83; }
+.bn span { flex: 1 1 auto; }
+.bn button { flex: none; height: 40px; padding: 0 12px; border-radius: 8px; border: 1.5px solid #5A3A00; background: #FFFFFF; color: #5A3A00; font-weight: 700; font-size: 14px; }
+
+#tools { flex: none; background: #FFFFFF; border-bottom: 1px solid #DDE3E0; }
+.tl { display: flex; align-items: center; gap: 8px; padding: 8px 12px; flex-wrap: wrap; }
+.yr { display: flex; align-items: center; border: 1.5px solid #8C9A96; border-radius: 10px; overflow: hidden; background: #FFFFFF; }
+.yr button { width: 44px; height: 42px; border: 0; background: #FFFFFF; font-size: 20px; font-weight: 700; color: #0F5C6E; }
+.yr b { padding: 0 6px; font-size: 17px; min-width: 52px; text-align: center; }
+.tbtn { height: 44px; padding: 0 12px; border: 1.5px solid #8C9A96; border-radius: 10px; background: #FFFFFF; font-weight: 600; font-size: 15px; color: #14252B; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 0 12px 8px; -webkit-overflow-scrolling: touch; }
+.chip { flex: none; height: 40px; padding: 0 12px; border: 1.5px solid #8C9A96; border-radius: 20px; background: #FFFFFF; font-weight: 600; font-size: 14px; color: #14252B; white-space: nowrap; }
+.chip.on { background: #0F5C6E; border-color: #0F5C6E; color: #FFFFFF; }
+.search { flex: 1 1 140px; min-width: 0; height: 44px; border: 1.5px solid #8C9A96; border-radius: 10px; padding: 0 12px; background: #FFFFFF; font-size: 16px; }
+
+#main { flex: 1 1 auto; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
+.pad { padding: 12px; padding-left: calc(12px + env(safe-area-inset-left)); padding-right: calc(12px + env(safe-area-inset-right)); max-width: 760px; margin: 0 auto; }
+
+#tabs { flex: none; background: #FFFFFF; border-top: 1px solid #C5CECA; display: flex; padding-bottom: env(safe-area-inset-bottom); }
+#tabs button { flex: 1 1 0; min-width: 0; height: 56px; border: 0; background: #FFFFFF; font-size: 13px; font-weight: 600; color: #36474D; border-top: 3px solid #FFFFFF; }
+#tabs button.on { color: #0F5C6E; font-weight: 700; border-top-color: #0F5C6E; }
+
+/* Kalendar */
+.cal { position: relative; background: #FFFFFF; }
+.crow { display: flex; border-bottom: 1px solid #DDE3E0; }
+.clabel { position: -webkit-sticky; position: sticky; left: 0; z-index: 4; flex: none; width: 78px; background: #FFFFFF; border-right: 1px solid #A9B5B1; padding: 6px 6px 6px 8px; overflow: hidden; }
+.clabel b { display: block; font-size: 14px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clabel small { display: block; font-size: 11px; line-height: 14px; color: #4A5B61; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctrack { position: relative; flex: none; }
+.chead { position: -webkit-sticky; position: sticky; top: 0; z-index: 6; height: 28px; background: #FFFFFF; }
+.chead2 { position: -webkit-sticky; position: sticky; top: 28px; z-index: 6; height: 26px; background: #FFFFFF; border-bottom: 1px solid #A9B5B1; }
+.chead .clabel, .chead2 .clabel { z-index: 7; }
+.mon { position: absolute; top: 0; height: 28px; border-left: 2px solid #14252B; }
+.mon span { position: -webkit-sticky; position: sticky; left: 84px; display: inline-block; padding: 5px 8px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.dcell { position: absolute; top: 0; height: 26px; font-size: 11px; line-height: 26px; color: #4A5B61; text-align: center; }
+.dcell.sat { font-weight: 700; color: #14252B; }
+.dcell.satl { text-align: left; padding-left: 4px; border-left: 1px solid #A9B5B1; font-weight: 600; color: #14252B; }
+.rowt { height: 52px; }
+.mline { position: absolute; top: 0; bottom: 0; width: 2px; background: #14252B; opacity: 0.3; pointer-events: none; }
+.tline { position: absolute; top: 0; bottom: 0; width: 3px; background: #E08A00; pointer-events: none; z-index: 2; }
+.bar { position: absolute; top: 7px; height: 38px; border-radius: 6px; padding: 0; font-size: 12px; font-weight: 600; line-height: 35px; white-space: nowrap; text-align: left; z-index: 1; }
+.bar span { position: -webkit-sticky; position: sticky; left: 80px; display: inline-block; vertical-align: top; max-width: 100%; padding: 0 5px; overflow: hidden; text-overflow: ellipsis; }
+.bar.conf { background: #0F5C6E; color: #FFFFFF; border: 1.5px solid #0F5C6E; }
+.bar.tent { background: #FBE7C2; color: #5A3A00; border: 1.5px dashed #9A6400; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 12px 14px; font-size: 13px; color: #36474D; position: -webkit-sticky; position: sticky; left: 0; max-width: 100vw; }
+.legend i { display: inline-block; width: 24px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
+
+/* Kartice i popisi */
+.card { background: #FFFFFF; border: 1px solid #DDE3E0; border-radius: 12px; }
+.sec { margin: 16px 0 8px; font-size: 15px; font-weight: 700; }
+.sec:first-child { margin-top: 0; }
+.rcard { display: block; width: 100%; text-align: left; background: #FFFFFF; border: 1px solid #DDE3E0; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+.rcard.tent { background: #FFF6E3; border: 1.5px dashed #9A6400; }
+.rtop { display: flex; gap: 8px; align-items: baseline; }
+.rtop b { flex: 1 1 auto; min-width: 0; font-size: 17px; }
+.rtop em { flex: none; font-style: normal; font-size: 13px; font-weight: 700; color: #0F5C6E; background: #E3ECEA; border-radius: 6px; padding: 2px 8px; }
+.rsub { font-size: 14px; color: #36474D; margin-top: 2px; }
+.rnote { font-size: 14px; color: #36474D; margin-top: 4px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 2px 7px; margin-top: 6px; margin-right: 6px; }
+.tag.u { background: #FBE7C2; color: #5A3A00; border: 1px dashed #9A6400; }
+.tag.ev { background: #E3ECEA; color: #0F5C6E; }
+.tag.evn { background: #FDECEA; color: #6E1A11; }
+.empty { text-align: center; color: #4A5B61; padding: 28px 12px; font-size: 15px; }
+.today { background: #FFFFFF; border: 1.5px solid #E08A00; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 15px; }
+.today b { display: block; margin-bottom: 2px; }
+
+.frow { display: flex; align-items: center; gap: 10px; padding: 12px; }
+.frow + .frow { border-top: 1px solid #E6EAE8; }
+.frow .grow { flex: 1 1 auto; min-width: 0; }
+.frow .nm { font-size: 17px; font-weight: 700; }
+.frow .ds { font-size: 14px; color: #36474D; margin-top: 2px; }
+.pbtn { flex: none; height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: #0F5C6E; color: #FFFFFF; font-weight: 700; font-size: 15px; }
+.freecard { border: 1.5px solid #0F5C6E; margin-bottom: 8px; }
+
+/* Tablica po mjesecima */
+.kpis { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.kpi { flex: 1 1 100px; background: #FFFFFF; border: 1px solid #DDE3E0; border-radius: 12px; padding: 10px 12px; }
+.kpi small { display: block; font-size: 12px; color: #4A5B61; }
+.kpi b { font-size: 24px; }
+.twrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #DDE3E0; border-radius: 12px; background: #FFFFFF; }
+table.mt { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; }
+table.mt th, table.mt td { padding: 9px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid #E6EAE8; }
+table.mt thead th { background: #F3F5F3; font-size: 13px; color: #36474D; border-bottom: 1px solid #A9B5B1; }
+table.mt th:first-child { text-align: left; position: -webkit-sticky; position: sticky; left: 0; background: #FFFFFF; border-right: 1px solid #DDE3E0; }
+table.mt thead th:first-child { background: #F3F5F3; }
+table.mt td small { display: block; font-size: 12px; color: #4A5B61; }
+table.mt tfoot th, table.mt tfoot td { font-weight: 700; background: #F3F5F3; border-top: 2px solid #14252B; border-bottom: 0; }
+table.mt tfoot th:first-child { background: #F3F5F3; }
+table.mt td.tot { font-weight: 700; }
+
+/* Obrazac */
+#sheet { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; background: #F3F5F3; display: none; flex-direction: column; }
+#sheet.open { display: flex; }
+.shdr { flex: none; background: #0F5C6E; color: #FFFFFF; display: flex; align-items: center; gap: 4px; padding: 6px 8px; padding-top: calc(6px + env(safe-area-inset-top)); }
+.shdr button { width: 44px; height: 44px; border: 0; background: transparent; color: #FFFFFF; display: flex; align-items: center; justify-content: center; }
+.shdr h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.sbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.sfoot { flex: none; background: #FFFFFF; border-top: 1px solid #C5CECA; padding: 10px 12px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+.sfoot button { height: 52px; border-radius: 12px; font-size: 16px; font-weight: 700; }
+.b-cancel { flex: 0 0 auto; padding: 0 14px; border: 1.5px solid #8C9A96; background: #FFFFFF; color: #14252B; }
+.b-del { flex: 0 0 auto; padding: 0 14px; border: 1.5px solid #B3372A; background: #FFFFFF; color: #8E2015; }
+.b-save { flex: 1 1 auto; border: 0; background: #0F5C6E; color: #FFFFFF; }
+.fld { margin-bottom: 14px; }
+.fld > label, .fld > .lbl { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.inp { display: block; width: 100%; height: 50px; border: 1.5px solid #8C9A96; border-radius: 10px; padding: 0 12px; background: #FFFFFF; font-size: 17px; color: #14252B; -webkit-appearance: none; appearance: none; }
+textarea.inp { height: 110px; padding: 10px 12px; font-size: 14px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.two { display: flex; gap: 10px; }
+.two > div { flex: 1 1 0; min-width: 0; }
+.agrid { display: flex; flex-wrap: wrap; gap: 8px; }
+.agrid button { flex: 1 1 22%; min-width: 72px; height: 48px; border: 1.5px solid #8C9A96; border-radius: 10px; background: #FFFFFF; font-size: 15px; font-weight: 600; color: #14252B; }
+.agrid button.on { background: #0F5C6E; border-color: #0F5C6E; color: #FFFFFF; font-weight: 700; }
+.seg { display: flex; gap: 8px; }
+.seg button { flex: 1 1 0; height: 50px; border-radius: 10px; font-size: 15px; font-weight: 700; border: 1.5px solid #8C9A96; background: #FFFFFF; color: #14252B; }
+.seg button.on.p { background: #0F5C6E; border-color: #0F5C6E; color: #FFFFFF; }
+.seg button.on.u { background: #FBE7C2; border: 1.5px dashed #9A6400; color: #5A3A00; }
+.hint { font-size: 14px; color: #36474D; margin: -6px 0 14px; }
+.box { border-radius: 12px; padding: 12px; margin-bottom: 14px; font-size: 14px; }
+.box.bad { background: #FDECEA; border: 1.5px solid #D98C83; color: #6E1A11; }
+.box.ok { background: #E3ECEA; border: 1.5px solid #8FB3AC; color: #0B4250; }
+.box b { display: block; font-size: 16px; margin-bottom: 4px; }
+.box .alt { margin-top: 8px; color: #14252B; font-weight: 600; }
+.box .altb { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.box .altb button { height: 44px; padding: 0 14px; border: 1.5px solid #0F5C6E; border-radius: 10px; background: #FFFFFF; color: #0F5C6E; font-weight: 700; font-size: 15px; }
+.chk { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 16px; font-weight: 500; margin-bottom: 14px; }
+.chk input { width: 26px; height: 26px; margin: 0; accent-color: #0F5C6E; }
+
+/* Kopija */
+.bk { padding: 14px; margin-bottom: 12px; }
+.bk h3 { margin: 0 0 6px; font-size: 17px; }
+.bk p { margin: 0 0 12px; font-size: 14px; color: #36474D; }
+.bk .big { display: block; width: 100%; height: 52px; border: 0; border-radius: 12px; background: #0F5C6E; color: #FFFFFF; font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+.bk .sec2 { display: block; width: 100%; height: 48px; border: 1.5px solid #0F5C6E; border-radius: 12px; background: #FFFFFF; color: #0F5C6E; font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+.bk .stat { font-size: 15px; margin-bottom: 12px; }
+.ver { text-align: center; font-size: 12px; color: #4A5B61; padding: 4px 0 16px; }
+
+/* Dijalog i obavijest */
+#dlg { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 90; background: rgba(20, 37, 43, 0.55); display: none; align-items: center; justify-content: center; padding: 20px; }
+#dlg.open { display: flex; }
+.dbox { background: #FFFFFF; border-radius: 14px; padding: 18px; max-width: 420px; width: 100%; }
+.dbox p { margin: 0 0 16px; font-size: 16px; white-space: pre-line; }
+.dbtn { display: flex; gap: 8px; }
+.dbtn button { flex: 1 1 0; height: 50px; border-radius: 10px; font-weight: 700; font-size: 16px; }
+.d-no { border: 1.5px solid #8C9A96; background: #FFFFFF; color: #14252B; }
+.d-yes { border: 0; background: #0F5C6E; color: #FFFFFF; }
+.d-yes.danger { background: #8E2015; }
+#toast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 95; background: #14252B; color: #FFFFFF; padding: 10px 16px; border-radius: 10px; font-size: 15px; font-weight: 600; max-width: 90%; text-align: center; display: none; }
+#toast.open { display: block; }
+</style>
+</head>
+<body>
+<div id="hdr"><h1>Apartmani Tončika</h1><button type="button" class="btn-new" data-act="new">+ Nova</button></div>
+<div id="banner"></div>
+<div id="tools"></div>
+<div id="main"></div>
+<div id="tabs" role="tablist">
+<button type="button" data-tab="cal">Kalendar</button>
+<button type="button" data-tab="list">Popis</button>
+<button type="button" data-tab="free">Slobodno</button>
+<button type="button" data-tab="mon">Mjeseci</button>
+<button type="button" data-tab="bak">Kopija</button>
+</div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+<div id="dlg" role="alertdialog" aria-modal="true"><div class="dbox"><p id="dlgMsg"></p><div class="dbtn"><button type="button" class="d-no" id="dlgNo">Odustani</button><button type="button" class="d-yes" id="dlgYes">U redu</button></div></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="fileIn" accept=".json,.txt,application/json,text/plain" style="display:none">
+
+<script>
+(function () {
+'use strict';
+
+var APP_VERSION = '1.0';
+var KEY = 'toncika-rezervacije-v1';
+var DEFAULT_APTS = [
+  { id: '2', name: 'Apartman 2', sub: 'A3+P · 2. kat' },
+  { id: '3', name: 'Apartman 3', sub: 'A4+P · prizemlje' },
+  { id: '4', name: 'Apartman 4', sub: '3+2' },
+  { id: '5', name: 'Apartman 5', sub: '3+2' },
+  { id: '6', name: 'Apartman 6', sub: '6+2' },
+  { id: 'S', name: 'Studio', sub: '' },
+  { id: 'A', name: 'Ante', sub: '' },
+  { id: 'M', name: 'Marija', sub: '' }
+];
+var MONTHS = ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'];
+var DAYS = ['nedjelja', 'ponedjeljak', 'utorak', 'srijeda', 'četvrtak', 'petak', 'subota'];
+var LABEL_W = 78;
+
+/* ---------- pomoćne funkcije ---------- */
+function $(id) { return document.getElementById(id); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function isIso(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(dn(s)) && iso(dn(s)) === s; }
+function dn(s) { var p = s.split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000); }
+function iso(n) { var d = new Date(n * 86400000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+function dm(s) { var p = s.split('-'); return (+p[2]) + '.' + (+p[1]) + '.'; }
+function dmy(s) { var p = s.split('-'); return (+p[2]) + '.' + (+p[1]) + '.' + p[0] + '.'; }
+function dowOf(n) { return new Date(n * 86400000).getUTCDay(); }
+function todayIso() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function plural(n, one, few, many) { var a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : (a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many); }
+function nightsWord(n) { return n + ' ' + plural(n, 'noćenje', 'noćenja', 'noćenja'); }
+function resWord(n) { return n + ' ' + plural(n, 'rezervacija', 'rezervacije', 'rezervacija'); }
+function chgWord(n) { return n + ' ' + plural(n, 'promjena', 'promjene', 'promjena'); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+/* ---------- podaci ---------- */
+var storageOk = true;
+function emptyStore() { return { v: 1, apartments: JSON.parse(JSON.stringify(DEFAULT_APTS)), res: [], meta: { lastBackup: null, dirty: 0 } }; }
+function cleanRes(r) {
+  if (!r || typeof r !== 'object') return null;
+  if (!isIso(r.from) || !isIso(r.to) || dn(r.to) <= dn(r.from)) return null;
+  var guest = String(r.guest == null ? '' : r.guest).slice(0, 120).trim();
+  if (!guest) return null;
+  var persons = parseInt(r.persons, 10);
+  return {
+    id: String(r.id || uid()).slice(0, 40), apt: String(r.apt == null ? '' : r.apt).slice(0, 20), guest: guest,
+    from: r.from, to: r.to, persons: persons > 0 && persons < 100 ? persons : null,
+    status: r.status === 'u' ? 'u' : 'p', note: String(r.note == null ? '' : r.note).slice(0, 400), ev: !!r.ev
+  };
+}
+function normalize(d) {
+  var s = emptyStore();
+  if (d && Array.isArray(d.apartments) && d.apartments.length) {
+    var apts = [];
+    d.apartments.forEach(function (a) {
+      if (a && a.id != null && a.name) apts.push({ id: String(a.id).slice(0, 20), name: String(a.name).slice(0, 40), sub: String(a.sub || '').slice(0, 40) });
+    });
+    if (apts.length) s.apartments = apts;
+  }
+  var seen = {};
+  (d && Array.isArray(d.res) ? d.res : []).forEach(function (r) {
+    var c = cleanRes(r);
+    if (!c || !c.apt) return;
+    while (seen[c.id]) c.id = uid();
+    seen[c.id] = 1;
+    if (!s.apartments.some(function (a) { return a.id === c.apt; })) s.apartments.push({ id: c.apt, name: 'Apartman ' + c.apt, sub: '' });
+    s.res.push(c);
+  });
+  if (d && d.meta && typeof d.meta === 'object') {
+    s.meta.lastBackup = typeof d.meta.lastBackup === 'string' ? d.meta.lastBackup : null;
+    s.meta.dirty = d.meta.dirty > 0 ? Math.floor(d.meta.dirty) : 0;
+  }
+  return s;
+}
+function load() {
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) return normalize(JSON.parse(raw));
+  } catch (e) { storageOk = false; }
+  return emptyStore();
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(store)); storageOk = true; } catch (e) { storageOk = false; }
+}
+function changed() { store.meta.dirty = (store.meta.dirty || 0) + 1; save(); }
+var store = load();
+
+function aptById(id) { for (var i = 0; i < store.apartments.length; i++) if (store.apartments[i].id === id) return store.apartments[i]; return { id: id, name: id, sub: '' }; }
+function shortName(a) { return a.name.replace(/^Apartman\s+/, 'Ap. '); }
+function resOf(apt) { return store.res.filter(function (r) { return r.apt === apt; }).sort(function (a, b) { return dn(a.from) - dn(b.from); }); }
+function conflicts(apt, from, to, exceptId) {
+  if (!isIso(from) || !isIso(to)) return [];
+  var a = dn(from), z = dn(to);
+  return store.res.filter(function (r) { return r.apt === apt && r.id !== exceptId && dn(r.from) < z && dn(r.to) > a; })
+    .sort(function (x, y) { return dn(x.from) - dn(y.from); });
+}
+function groupCounts() {
+  var g = {};
+  store.res.forEach(function (r) { var k = r.guest.toLowerCase() + '|' + r.from + '|' + r.to; g[k] = (g[k] || 0) + 1; });
+  return g;
+}
+function groupN(g, r) { return g[r.guest.toLowerCase() + '|' + r.from + '|' + r.to] || 1; }
+
+/* ---------- stanje prikaza ---------- */
+var now = todayIso();
+var ui = { tab: 'cal', year: +now.slice(0, 4), zoom: 1, listApt: 'all', q: '', freeFrom: '', freeTo: '', form: null, calScroll: null };
+(function initFree() {
+  var t = dn(now), d = t;
+  while (dowOf(d) !== 6) d++;
+  ui.freeFrom = iso(d); ui.freeTo = iso(d + 7);
+})();
+
+/* ---------- dijalog i obavijest ---------- */
+var dlgResolve = null;
+function ask(msg, yesLabel, danger) {
+  return new Promise(function (resolve) {
+    $('dlgMsg').textContent = msg;
+    $('dlgYes').textContent = yesLabel || 'U redu';
+    $('dlgYes').className = 'd-yes' + (danger ? ' danger' : '');
+    $('dlg').className = 'open';
+    dlgResolve = resolve;
+    $('dlgYes').focus();
+  });
+}
+function closeDlg(v) { $('dlg').className = ''; if (dlgResolve) { var r = dlgResolve; dlgResolve = null; r(v); } }
+$('dlgYes').addEventListener('click', function () { closeDlg(true); });
+$('dlgNo').addEventListener('click', function () { closeDlg(false); });
+var toastT = null;
+function toast(msg) {
+  var t = $('toast'); t.textContent = msg; t.className = 'open';
+  clearTimeout(toastT); toastT = setTimeout(function () { t.className = ''; }, 2600);
+}
+
+/* ---------- prikaz ---------- */
+function render() {
+  var tabs = $('tabs').children;
+  for (var i = 0; i < tabs.length; i++) {
+    var on = tabs[i].getAttribute('data-tab') === ui.tab;
+    tabs[i].className = on ? 'on' : '';
+    tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+  renderBanner();
+  if (ui.tab === 'cal') renderCal();
+  else if (ui.tab === 'list') renderList();
+  else if (ui.tab === 'free') renderFree();
+  else if (ui.tab === 'mon') renderMon();
+  else renderBak();
+}
+function daysSinceBackup() {
+  if (!store.meta.lastBackup) return null;
+  var t = Date.parse(store.meta.lastBackup);
+  return isNaN(t) ? null : Math.floor((Date.now() - t) / 86400000);
+}
+function renderBanner() {
+  var h = '';
+  if (!storageOk) h += '<div class="bn bn-warn"><span>Ovaj preglednik ne dopušta trajno spremanje. Podaci će nestati kad zatvoriš stranicu – spremi kopiju.</span></div>';
+  var d = store.meta.dirty || 0, ds = daysSinceBackup();
+  if (ui.tab !== 'bak' && store.res.length && d > 0 && (d >= 5 || ds === null && d >= 3 || ds !== null && ds >= 7)) {
+    h += '<div class="bn bn-backup"><span>' + chgWord(d) + ' ' + plural(d, 'nije', 'nisu', 'nije') + ' u sigurnosnoj kopiji.</span><button type="button" data-act="backup">Spremi kopiju</button></div>';
+  }
+  $('banner').innerHTML = h;
+}
+function yearCtl() {
+  return '<div class="yr"><button type="button" data-act="year" data-d="-1" aria-label="Prethodna godina">‹</button><b>' + ui.year + '</b><button type="button" data-act="year" data-d="1" aria-label="Sljedeća godina">›</button></div>';
+}
+
+/* ----- Kalendar ----- */
+function calRange() {
+  var y = ui.year, a = dn(y + '-05-01'), z = dn(y + '-11-01'), lo = dn(y + '-01-01'), hi = dn((y + 1) + '-01-01');
+  store.res.forEach(function (r) {
+    var f = dn(r.from), t = dn(r.to);
+    if (t <= lo || f >= hi) return;
+    if (f < a) a = Math.max(lo, f - 2);
+    if (t + 1 > z) z = Math.min(hi, t + 2);
+  });
+  return { a: a, z: z };
+}
+function renderCal() {
+  var W = ui.zoom ? 24 : 9;
+  $('tools').innerHTML = '<div class="tl">' + yearCtl() +
+    '<button type="button" class="tbtn" data-act="zoom">' + (ui.zoom ? 'Cijela sezona' : 'Uvećaj') + '</button>' +
+    '<button type="button" class="tbtn" data-act="today">Danas</button></div>';
+  var rg = calRange(), a = rg.a, z = rg.z, days = z - a, tw = days * W, g = groupCounts();
+  var h = '<div class="cal" id="cal" style="width:' + (LABEL_W + tw) + 'px">';
+  // mjeseci
+  var mh = '', ml = '', d = a;
+  while (d < z) {
+    var dt = new Date(d * 86400000), y = dt.getUTCFullYear(), m = dt.getUTCMonth();
+    var next = Math.min(z, Math.round(Date.UTC(y, m + 1, 1) / 86400000));
+    mh += '<div class="mon" style="left:' + ((d - a) * W) + 'px;width:' + ((next - d) * W) + 'px"><span>' + MONTHS[m] + ' ' + y + '</span></div>';
+    if (d > a) ml += '<div class="mline" style="left:' + ((d - a) * W - 1) + 'px"></div>';
+    d = next;
+  }
+  h += '<div class="crow chead"><div class="clabel"></div><div class="ctrack" style="width:' + tw + 'px">' + mh + '</div></div>';
+  // dani
+  var dh = '', firstSat = 0;
+  while (dowOf(a + firstSat) !== 6) firstSat++;
+  for (var i = 0; i < days; i++) {
+    var dd = new Date((a + i) * 86400000), sat = dowOf(a + i) === 6;
+    if (ui.zoom) dh += '<div class="dcell' + (sat ? ' sat' : '') + '" style="left:' + (i * W) + 'px;width:' + W + 'px">' + dd.getUTCDate() + '</div>';
+    else if (sat) dh += '<div class="dcell satl" style="left:' + (i * W) + 'px;width:' + (7 * W) + 'px">' + dd.getUTCDate() + '.' + (dd.getUTCMonth() + 1) + '.</div>';
+  }
+  h += '<div class="crow chead2"><div class="clabel"><small>' + (ui.zoom ? 'dan' : 'subota') + '</small></div><div class="ctrack" style="width:' + tw + 'px">' + dh + '</div></div>';
+  // redovi
+  var tn = dn(todayIso()), tl = (tn >= a && tn < z) ? '<div class="tline" style="left:' + ((tn - a) * W + Math.floor(W / 2) - 1) + 'px"></div>' : '';
+  var grid = 'background-image:linear-gradient(90deg,#A9B5B1 1px,transparent 1px)' + (ui.zoom ? ',linear-gradient(90deg,#E6EAE8 1px,transparent 1px)' : '') +
+    ';background-size:' + (7 * W) + 'px 100%' + (ui.zoom ? ',' + W + 'px 100%' : '') +
+    ';background-position:' + (firstSat * W) + 'px 0' + (ui.zoom ? ',0 0' : '') + ';';
+  store.apartments.forEach(function (ap) {
+    var bars = '';
+    resOf(ap.id).forEach(function (r) {
+      var f = dn(r.from), t = dn(r.to);
+      if (t <= a || f >= z) return;
+      var left = (f - a) * W + Math.floor(W / 2), width = (t - f) * W - 2;
+      if (left < 0) { width += left; left = 0; }
+      var n = groupN(g, r), label = r.guest + (n > 1 ? ' ×' + n : '');
+      bars += '<button type="button" class="bar ' + (r.status === 'u' ? 'tent' : 'conf') + '" data-act="edit" data-id="' + esc(r.id) + '" style="left:' + left + 'px;width:' + Math.max(width, 8) + 'px" aria-label="' +
+        esc(r.guest + ', ' + ap.name + ', ' + dm(r.from) + ' do ' + dm(r.to) + (r.status === 'u' ? ', upit' : '')) + '"><span>' + esc(label) + '</span></button>';
+    });
+    h += '<div class="crow"><div class="clabel"><b>' + esc(shortName(ap)) + '</b><small>' + esc(ap.sub) + '</small></div>' +
+      '<div class="ctrack rowt" data-act="newat" data-apt="' + esc(ap.id) + '" style="width:' + tw + 'px;' + grid + '">' + ml + tl + bars + '</div></div>';
+  });
+  h += '<div class="legend"><span><i style="background:#0F5C6E"></i>Potvrđeno</span><span><i style="background:#FBE7C2;border:1.5px dashed #9A6400"></i>Upit</span><span>Dodir na prazno polje = nova rezervacija</span></div>';
+  h += '</div>';
+  var main = $('main');
+  main.innerHTML = h;
+  main.setAttribute('data-a', a); main.setAttribute('data-w', W);
+  var target = ui.calScroll;
+  if (target == null) {
+    var focus = null;
+    if (tn >= a && tn < z) focus = tn - 2;
+    else {
+      var first = null;
+      store.res.forEach(function (r) { var f = dn(r.from); if (f >= a && f < z && (first === null || f < first)) first = f; });
+      focus = first !== null ? first - 2 : dn(ui.year + '-06-01');
+    }
+    target = Math.max(0, (focus - a) * W);
+  }
+  main.scrollLeft = target; main.scrollTop = 0;
+}
+
+/* ----- Popis ----- */
+function resCard(r, g) {
+  var ap = aptById(r.apt), n = dn(r.to) - dn(r.from), gn = groupN(g, r), tn = dn(todayIso());
+  var tags = '';
+  if (r.status === 'u') tags += '<span class="tag u">Upit</span>';
+  if (r.ev) tags += '<span class="tag ev">eVisitor prijavljeno</span>';
+  else if (r.status !== 'u' && dn(r.from) <= tn && dn(r.to) >= tn) tags += '<span class="tag evn">eVisitor: nije označeno</span>';
+  return '<button type="button" class="rcard' + (r.status === 'u' ? ' tent' : '') + '" data-act="edit" data-id="' + esc(r.id) + '">' +
+    '<div class="rtop"><b>' + esc(r.guest) + (gn > 1 ? ' ×' + gn : '') + '</b><em>' + esc(shortName(ap)) + '</em></div>' +
+    '<div class="rsub">' + dm(r.from) + ' – ' + dm(r.to) + ' · ' + nightsWord(n) + (r.persons ? ' · ' + r.persons + ' os.' : '') + '</div>' +
+    (r.note ? '<div class="rnote">' + esc(r.note) + '</div>' : '') + tags + '</button>';
+}
+function renderList() {
+  var chips = '<button type="button" class="chip' + (ui.listApt === 'all' ? ' on' : '') + '" data-act="lapt" data-apt="all">Svi</button>';
+  store.apartments.forEach(function (a) {
+    chips += '<button type="button" class="chip' + (ui.listApt === a.id ? ' on' : '') + '" data-act="lapt" data-apt="' + esc(a.id) + '">' + esc(shortName(a)) + '</button>';
+  });
+  if (!$('q')) {
+    $('tools').innerHTML = '<div class="tl">' + yearCtl() + '<input class="search" id="q" type="search" placeholder="Traži gosta" aria-label="Traži gosta" value="' + esc(ui.q) + '"></div><div class="chips" id="lchips"></div>';
+  } else {
+    $('tools').querySelector('.yr b').textContent = ui.year;
+  }
+  $('lchips').innerHTML = chips;
+  var y = String(ui.year), q = ui.q.trim().toLowerCase(), g = groupCounts(), tn = todayIso();
+  var list = store.res.filter(function (r) {
+    if (r.from.slice(0, 4) !== y && r.to.slice(0, 4) !== y) return false;
+    if (ui.listApt !== 'all' && r.apt !== ui.listApt) return false;
+    if (q && r.guest.toLowerCase().indexOf(q) < 0 && r.note.toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  }).sort(function (a, b) { return dn(a.from) - dn(b.from) || (a.apt < b.apt ? -1 : 1); });
+  var h = '<div class="pad">';
+  var arr = store.res.filter(function (r) { return r.from === tn; }), dep = store.res.filter(function (r) { return r.to === tn; });
+  if (arr.length || dep.length) {
+    h += '<div class="today"><b>Danas, ' + dm(tn) + '</b>';
+    if (arr.length) h += 'Dolaze: ' + arr.map(function (r) { return esc(r.guest) + ' (' + esc(shortName(aptById(r.apt))) + ')'; }).join(', ') + '<br>';
+    if (dep.length) h += 'Odlaze: ' + dep.map(function (r) { return esc(r.guest) + ' (' + esc(shortName(aptById(r.apt))) + ')'; }).join(', ');
+    h += '</div>';
+  }
+  if (!list.length) {
+    h += '<div class="empty">' + (store.res.length ? 'Nema rezervacija za ovaj odabir.' : 'Još nema rezervacija.<br>Dodirni „+ Nova“ za prvu, ili u kartici Kopija vrati postojeće podatke.') + '</div>';
+  } else {
+    var cur = '';
+    list.forEach(function (r) {
+      var key = MONTHS[+r.from.slice(5, 7) - 1] + ' ' + r.from.slice(0, 4);
+      if (key !== cur) { cur = key; h += '<div class="sec">' + key + '</div>'; }
+      h += resCard(r, g);
+    });
+  }
+  $('main').innerHTML = h + '</div>';
+}
+
+/* ----- Slobodno ----- */
+function renderFree() {
+  if (!$('ff')) {
+    $('tools').innerHTML = '<div class="tl" style="align-items:flex-end"><div style="flex:1 1 130px;min-width:0"><label for="ff" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Od</label><input class="inp" id="ff" type="date" value="' + esc(ui.freeFrom) + '"></div>' +
+      '<div style="flex:1 1 130px;min-width:0"><label for="ft" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Do</label><input class="inp" id="ft" type="date" value="' + esc(ui.freeTo) + '"></div></div>';
+  }
+  var h = '<div class="pad">';
+  if (!isIso(ui.freeFrom) || !isIso(ui.freeTo)) h += '<div class="empty">Odaberi datum dolaska i odlaska.</div>';
+  else if (dn(ui.freeTo) <= dn(ui.freeFrom)) h += '<div class="empty">Datum odlaska mora biti nakon dolaska.</div>';
+  else {
+    var a = dn(ui.freeFrom), z = dn(ui.freeTo), free = [], busy = [];
+    store.apartments.forEach(function (ap) {
+      var c = conflicts(ap.id, ui.freeFrom, ui.freeTo, null);
+      if (c.length) busy.push({ ap: ap, c: c });
+      else {
+        var prev = null, next = null;
+        resOf(ap.id).forEach(function (r) {
+          if (dn(r.to) <= a && (prev === null || dn(r.to) > dn(prev.to))) prev = r;
+          if (dn(r.from) >= z && (next === null || dn(r.from) < dn(next.from))) next = r;
+        });
+        free.push({ ap: ap, prev: prev, next: next });
+      }
+    });
+    h += '<div class="sec">Slobodno ' + dm(ui.freeFrom) + ' – ' + dm(ui.freeTo) + ' (' + nightsWord(z - a) + ') · ' + free.length + ' od ' + store.apartments.length + '</div>';
+    if (!free.length) h += '<div class="empty">U tom terminu nema slobodnog apartmana.</div>';
+    free.forEach(function (f) {
+      var win = f.prev && f.next ? 'Slobodan od ' + dm(f.prev.to) + ' do ' + dm(f.next.from) : f.prev ? 'Slobodan od ' + dm(f.prev.to) + ' nadalje' : f.next ? 'Slobodan do ' + dm(f.next.from) : 'Nema rezervacija';
+      h += '<div class="card freecard"><div class="frow"><div class="grow"><div class="nm">' + esc(f.ap.name) + (f.ap.sub ? ' <span style="font-weight:500;color:#36474D">· ' + esc(f.ap.sub) + '</span>' : '') + '</div><div class="ds">' + win + '</div></div>' +
+        '<button type="button" class="pbtn" data-act="newfree" data-apt="' + esc(f.ap.id) + '">Rezerviraj</button></div></div>';
+    });
+    if (busy.length) {
+      h += '<div class="sec">Zauzeto u tom terminu</div><div class="card">';
+      busy.forEach(function (b) {
+        h += '<div class="frow"><div class="grow"><div class="nm" style="font-size:15px">' + esc(b.ap.name) + '</div><div class="ds">' +
+          b.c.map(function (r) { return esc(r.guest) + ' · ' + dm(r.from) + ' – ' + dm(r.to) + (r.status === 'u' ? ' · upit' : ''); }).join('<br>') + '</div></div></div>';
+      });
+      h += '</div>';
+    }
+  }
+  $('main').innerHTML = h + '</div>';
+}
+
+/* ----- Mjeseci ----- */
+function renderMon() {
+  $('tools').innerHTML = '<div class="tl">' + yearCtl() + '<span style="font-size:14px;color:#36474D">noćenja i % zauzetih dana</span></div>';
+  var y = ui.year, cols = [], m;
+  function mRange(mm) { return [Math.round(Date.UTC(y, mm, 1) / 86400000), Math.round(Date.UTC(y, mm + 1, 1) / 86400000)]; }
+  function nightsIn(apt, rg) {
+    var n = 0;
+    store.res.forEach(function (r) { if (apt === null || r.apt === apt) n += Math.max(0, Math.min(dn(r.to), rg[1]) - Math.max(dn(r.from), rg[0])); });
+    return n;
+  }
+  for (m = 0; m < 12; m++) { if ((m >= 4 && m <= 9) || nightsIn(null, mRange(m)) > 0) cols.push(m); }
+  var yr = [Math.round(Date.UTC(y, 0, 1) / 86400000), Math.round(Date.UTC(y + 1, 0, 1) / 86400000)];
+  var season = [dn(y + '-06-01'), dn(y + '-10-01')];
+  var count = store.res.filter(function (r) { return dn(r.to) > yr[0] && dn(r.from) < yr[1]; }).length;
+  var total = nightsIn(null, yr), sn = nightsIn(null, season), cap = (season[1] - season[0]) * store.apartments.length;
+  var h = '<div class="pad" style="max-width:none"><div class="kpis"><div class="kpi"><small>Rezervacija</small><b>' + count + '</b></div><div class="kpi"><small>Noćenja</small><b>' + total + '</b></div><div class="kpi"><small>Popunjenost 1.6.–30.9.</small><b>' + (cap ? Math.round(sn * 100 / cap) : 0) + ' %</b></div></div>';
+  h += '<div class="twrap"><table class="mt"><thead><tr><th scope="col">Apartman</th>';
+  cols.forEach(function (mm) { h += '<th scope="col">' + MONTHS[mm] + '</th>'; });
+  h += '<th scope="col">Ukupno</th></tr></thead><tbody>';
+  function cell(n, daysCap) { return n ? n + '<small>' + Math.round(n * 100 / daysCap) + ' %</small>' : '–'; }
+  store.apartments.forEach(function (ap) {
+    h += '<tr><th scope="row">' + esc(shortName(ap)) + '</th>';
+    cols.forEach(function (mm) { var rg = mRange(mm); h += '<td>' + cell(nightsIn(ap.id, rg), rg[1] - rg[0]) + '</td>'; });
+    h += '<td class="tot">' + nightsIn(ap.id, yr) + '</td></tr>';
+  });
+  h += '</tbody><tfoot><tr><th scope="row">Svi</th>';
+  cols.forEach(function (mm) { var rg = mRange(mm); h += '<td>' + cell(nightsIn(null, rg), (rg[1] - rg[0]) * store.apartments.length) + '</td>'; });
+  h += '<td>' + total + '</td></tr></tfoot></table></div>';
+  h += '<p style="font-size:13px;color:#4A5B61">U popunjenost ulaze i rezervacije označene kao upit.</p></div>';
+  $('main').innerHTML = h;
+}
+
+/* ----- Kopija ----- */
+function renderBak() {
+  $('tools').innerHTML = '';
+  var ds = daysSinceBackup(), d = store.meta.dirty || 0, st;
+  if (!store.meta.lastBackup) st = 'Sigurnosna kopija još nije napravljena.';
+  else st = 'Zadnja kopija: <b>' + dmy(store.meta.lastBackup.slice(0, 10)) + '</b>' + (ds === 0 ? ' (danas)' : ds === 1 ? ' (jučer)' : ' (prije ' + ds + ' dana)') + '.';
+  st += '<br>U aplikaciji: <b>' + resWord(store.res.length) + '</b>' + (d ? ', <b>' + chgWord(d) + '</b> od zadnje kopije.' : '.');
+  var h = '<div class="pad">' +
+    '<div class="card bk"><h3>Spremi sigurnosnu kopiju</h3><div class="stat">' + st + '</div>' +
+    '<p>Rezervacije su spremljene samo na ovom mobitelu. Kopija je datoteka koju možeš poslati sebi ili obitelji (WhatsApp, e-mail) i kasnije vratiti na ovom ili drugom mobitelu.</p>' +
+    '<button type="button" class="big" data-act="backup">Spremi / pošalji kopiju</button>' +
+    '<button type="button" class="sec2" data-act="copytext">Kopiraj kao tekst</button></div>' +
+    '<div class="card bk"><h3>Vrati iz kopije</h3><p>Učitani podaci zamjenjuju sve što je trenutno u aplikaciji.</p>' +
+    '<button type="button" class="sec2" data-act="pickfile">Odaberi datoteku kopije</button>' +
+    '<label for="pasteIn" style="display:block;font-size:14px;font-weight:600;margin:8px 0 6px">ili zalijepi tekst kopije</label>' +
+    '<textarea class="inp" id="pasteIn" placeholder="Ovdje zalijepi tekst kopije"></textarea>' +
+    '<button type="button" class="sec2" data-act="pasteimport" style="margin-top:8px">Vrati iz zalijepljenog teksta</button></div>' +
+    '<div class="ver">Apartmani Tončika · verzija ' + APP_VERSION + '</div></div>';
+  $('main').innerHTML = h;
+}
+function backupJson() {
+  return JSON.stringify({ app: 'toncika-rezervacije', v: 1, exported: new Date().toISOString(), apartments: store.apartments, res: store.res }, null, 1);
+}
+function markBackup(msg) { store.meta.lastBackup = new Date().toISOString(); store.meta.dirty = 0; save(); render(); toast(msg); }
+var dlCap = null;
+try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(function (d) { dlCap = d; }, function () {}); } catch (e) {}
+function doBackup() {
+  if (!store.res.length) { toast('Nema rezervacija za kopiju.'); return; }
+  var data = backupJson(), name = 'toncika-rezervacije-' + todayIso() + '.json';
+  if (dlCap) {
+    dlCap.save({ filename: name, data: data }).then(function () { markBackup('Kopija spremljena.'); }, function () { toast('Kopija nije spremljena. Pokušaj „Kopiraj kao tekst“.'); });
+    return;
+  }
+  var tries = [];
+  try {
+    tries.push(new File([data], name, { type: 'application/json' }));
+    tries.push(new File([data], name.replace('.json', '.txt'), { type: 'text/plain' }));
+  } catch (e) { tries = []; }
+  for (var i = 0; i < tries.length; i++) {
+    var f = tries[i];
+    try {
+      if (navigator.canShare && navigator.share && navigator.canShare({ files: [f] })) {
+        navigator.share({ files: [f], title: 'Sigurnosna kopija rezervacija' }).then(function () { markBackup('Kopija poslana.'); }, function (err) {
+          if (!err || err.name !== 'AbortError') downloadFile(data, name);
+        });
+        return;
+      }
+    } catch (e) {}
+  }
+  downloadFile(data, name);
+}
+function downloadFile(data, name) {
+  try {
+    var url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 2000);
+    markBackup('Kopija spremljena u preuzimanja.');
+  } catch (e) { toast('Spremanje datoteke nije uspjelo. Pokušaj „Kopiraj kao tekst“.'); }
+}
+function copyText() {
+  if (!store.res.length) { toast('Nema rezervacija za kopiju.'); return; }
+  var data = backupJson();
+  function fallback() {
+    var ta = $('pasteIn'); if (!ta) return;
+    ta.value = data; ta.focus(); ta.select();
+    toast('Tekst je u polju ispod – označi ga i kopiraj.');
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(data).then(function () { markBackup('Tekst kopije je kopiran – zalijepi ga u poruku.'); }, fallback);
+    else fallback();
+  } catch (e) { fallback(); }
+}
+function importText(text) {
+  var d;
+  try { d = JSON.parse(String(text).trim()); } catch (e) { toast('To nije ispravna kopija.'); return; }
+  if (!d || typeof d !== 'object' || !Array.isArray(d.res)) { toast('To nije ispravna kopija.'); return; }
+  var n = normalize({ apartments: d.apartments, res: d.res });
+  var skipped = d.res.length - n.res.length;
+  var when = typeof d.exported === 'string' && isIso(d.exported.slice(0, 10)) ? ' od ' + dmy(d.exported.slice(0, 10)) : '';
+  ask('Kopija' + when + ' sadrži ' + resWord(n.res.length) + (skipped > 0 ? ' (neispravnih i preskočenih: ' + skipped + ')' : '') + '.\nTrenutno u aplikaciji: ' + resWord(store.res.length) + '.\n\nZamijeniti sve trenutne podatke kopijom?', 'Zamijeni').then(function (ok) {
+    if (!ok) return;
+    n.meta = { lastBackup: new Date().toISOString(), dirty: 0 };
+    store = n; save();
+    var years = {}; store.res.forEach(function (r) { years[r.from.slice(0, 4)] = (years[r.from.slice(0, 4)] || 0) + 1; });
+    if (!years[ui.year]) { var best = null; Object.keys(years).forEach(function (k) { if (best === null || years[k] > years[best]) best = k; }); if (best) ui.year = +best; }
+    ui.calScroll = null; ui.tab = 'cal'; clearTools(); render(); toast('Podaci su vraćeni iz kopije.');
+  });
+}
+$('fileIn').addEventListener('change', function () {
+  var f = this.files && this.files[0]; this.value = '';
+  if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function () { importText(rd.result); };
+  rd.onerror = function () { toast('Datoteku nije moguće pročitati.'); };
+  rd.readAsText(f);
+});
+
+/* ---------- obrazac ---------- */
+function openForm(init) {
+  var t = todayIso();
+  ui.form = { id: null, guest: '', apts: [], from: t, to: iso(dn(t) + 7), persons: '', status: 'p', note: '', ev: false };
+  for (var k in init) if (Object.prototype.hasOwnProperty.call(init, k)) ui.form[k] = init[k];
+  renderForm();
+  $('sheet').className = 'open';
+  if (!ui.form.id) { var gi = $('fGuest'); if (gi) setTimeout(function () { gi.focus(); }, 50); }
+}
+function closeForm() { ui.form = null; $('sheet').className = ''; $('sheet').innerHTML = ''; }
+function renderForm() {
+  var f = ui.form, edit = !!f.id;
+  var h = '<div class="shdr"><button type="button" data-act="fclose" aria-label="Zatvori"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><h2 id="sheetTitle">' + (edit ? 'Izmjena rezervacije' : 'Nova rezervacija') + '</h2></div>' +
+    '<div class="sbody"><div class="pad">' +
+    '<div class="fld"><label for="fGuest">Gost</label><input class="inp" id="fGuest" data-f="guest" type="text" autocomplete="off" autocapitalize="words" value="' + esc(f.guest) + '"></div>' +
+    '<div class="fld"><div class="lbl">Apartman' + (edit ? '' : ' (može ih biti više)') + '</div><div class="agrid" id="fApts"></div></div>' +
+    '<div class="two"><div class="fld"><label for="fFrom">Dolazak</label><input class="inp" id="fFrom" data-f="from" type="date" value="' + esc(f.from) + '"></div>' +
+    '<div class="fld"><label for="fTo">Odlazak</label><input class="inp" id="fTo" data-f="to" type="date" value="' + esc(f.to) + '"></div></div>' +
+    '<div class="hint" id="fHint"></div><div id="fBox"></div>' +
+    '<div class="two"><div class="fld" style="flex:0 0 96px"><label for="fPers">Osoba</label><input class="inp" id="fPers" data-f="persons" type="number" inputmode="numeric" min="1" max="30" value="' + esc(f.persons) + '"></div>' +
+    '<div class="fld"><div class="lbl">Status</div><div class="seg" id="fSeg"></div></div></div>' +
+    '<div class="fld"><label for="fNote">Napomena</label><input class="inp" id="fNote" data-f="note" type="text" autocomplete="off" value="' + esc(f.note) + '"></div>' +
+    '<label class="chk"><input type="checkbox" id="fEv" data-f="ev"' + (f.ev ? ' checked' : '') + '>Gosti prijavljeni u eVisitor</label>' +
+    '</div></div><div class="sfoot">' +
+    (edit ? '<button type="button" class="b-del" data-act="fdel">Obriši</button>' : '<button type="button" class="b-cancel" data-act="fclose">Odustani</button>') +
+    '<button type="button" class="b-save" data-act="fsave">Spremi</button></div>';
+  $('sheet').innerHTML = h;
+  updateFormParts();
+}
+function updateFormParts() {
+  var f = ui.form; if (!f) return;
+  var ah = '';
+  store.apartments.forEach(function (a) {
+    var on = f.apts.indexOf(a.id) >= 0;
+    ah += '<button type="button" class="' + (on ? 'on' : '') + '" aria-pressed="' + (on ? 'true' : 'false') + '" data-act="fapt" data-apt="' + esc(a.id) + '">' + esc(a.name.replace(/^Apartman\s+/, '')) + '</button>';
+  });
+  $('fApts').innerHTML = ah;
+  $('fSeg').innerHTML = '<button type="button" class="p' + (f.status === 'p' ? ' on' : '') + '" aria-pressed="' + (f.status === 'p') + '" data-act="fstat" data-s="p">Potvrđeno</button>' +
+    '<button type="button" class="u' + (f.status === 'u' ? ' on' : '') + '" aria-pressed="' + (f.status === 'u') + '" data-act="fstat" data-s="u">Upit</button>';
+  var hint = '', box = '';
+  if (isIso(f.from) && isIso(f.to)) {
+    var n = dn(f.to) - dn(f.from);
+    if (n <= 0) box = '<div class="box bad"><b>Provjeri datume</b>Odlazak mora biti nakon dolaska.</div>';
+    else {
+      hint = nightsWord(n) + ' · ' + DAYS[dowOf(dn(f.from))] + ' – ' + DAYS[dowOf(dn(f.to))];
+      var bad = [];
+      f.apts.forEach(function (id) { var c = conflicts(id, f.from, f.to, f.id); if (c.length) bad.push({ ap: aptById(id), c: c }); });
+      if (bad.length) {
+        box = '<div class="box bad"><b>' + (bad.length === 1 ? esc(bad[0].ap.name) + ' je zauzet u tom terminu' : 'Zauzeto u tom terminu') + '</b>';
+        bad.forEach(function (b) {
+          b.c.forEach(function (r) { box += (bad.length > 1 ? esc(shortName(b.ap)) + ': ' : '') + esc(r.guest) + ' · ' + dm(r.from) + ' – ' + dm(r.to) + (r.status === 'u' ? ' · upit' : '') + '<br>'; });
+        });
+        var alt = store.apartments.filter(function (a) { return f.apts.indexOf(a.id) < 0 && !conflicts(a.id, f.from, f.to, f.id).length; });
+        if (alt.length) {
+          box += '<div class="alt">Slobodni ' + dm(f.from) + ' – ' + dm(f.to) + ':</div><div class="altb">';
+          alt.forEach(function (a) { box += '<button type="button" data-act="falt" data-apt="' + esc(a.id) + '" data-old="' + esc(bad[0].ap.id) + '">' + esc(a.name) + '</button>'; });
+          box += '</div>';
+        } else box += '<div class="alt">U tom terminu nema slobodnog apartmana.</div>';
+        box += '</div>';
+      } else if (f.apts.length) box = '<div class="box ok">Termin je slobodan.</div>';
+    }
+  }
+  $('fHint').textContent = hint;
+  $('fBox').innerHTML = box;
+}
+function saveForm() {
+  var f = ui.form; if (!f) return;
+  var guest = f.guest.trim();
+  if (!guest) { toast('Upiši ime gosta.'); var gi = $('fGuest'); if (gi) gi.focus(); return; }
+  if (!f.apts.length) { toast('Odaberi apartman.'); return; }
+  if (!isIso(f.from) || !isIso(f.to)) { toast('Odaberi datum dolaska i odlaska.'); return; }
+  if (dn(f.to) <= dn(f.from)) { toast('Odlazak mora biti nakon dolaska.'); return; }
+  var bad = [];
+  f.apts.forEach(function (id) { conflicts(id, f.from, f.to, f.id).forEach(function (r) { bad.push(shortName(aptById(id)) + ': ' + r.guest + ' ' + dm(r.from) + '–' + dm(r.to)); }); });
+  function commit() {
+    var p = parseInt(f.persons, 10);
+    f.apts.forEach(function (apt, i) {
+      var rec = { id: f.id && i === 0 ? f.id : uid(), apt: apt, guest: guest, from: f.from, to: f.to, persons: p > 0 ? p : null, status: f.status, note: f.note.trim(), ev: !!f.ev };
+      var idx = -1;
+      for (var k = 0; k < store.res.length; k++) if (store.res[k].id === rec.id) idx = k;
+      if (idx >= 0) store.res[idx] = rec; else store.res.push(rec);
+    });
+    changed();
+    var y = +f.from.slice(0, 4);
+    if (ui.tab === 'cal' && y !== ui.year) { ui.year = y; ui.calScroll = null; }
+    closeForm(); render(); toast('Spremljeno.');
+  }
+  if (bad.length) ask('Termin se preklapa s postojećom rezervacijom:\n' + bad.join('\n') + '\n\nSvejedno spremiti?', 'Spremi svejedno', true).then(function (ok) { if (ok) commit(); });
+  else commit();
+}
+function deleteForm() {
+  var f = ui.form; if (!f || !f.id) return;
+  ask('Obrisati rezervaciju?\n' + f.guest + ' · ' + aptById(f.apts[0]).name + ' · ' + dm(f.from) + ' – ' + dm(f.to), 'Obriši', true).then(function (ok) {
+    if (!ok) return;
+    store.res = store.res.filter(function (r) { return r.id !== f.id; });
+    changed(); closeForm(); render(); toast('Rezervacija je obrisana.');
+  });
+}
+
+/* ---------- događaji ---------- */
+function clearTools() { $('tools').innerHTML = ''; }
+function keepCalScroll() { if (ui.tab === 'cal') ui.calScroll = $('main').scrollLeft; }
+$('tabs').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('button[data-tab]') : null; if (!b) return;
+  keepCalScroll();
+  ui.tab = b.getAttribute('data-tab'); clearTools(); render(); if (ui.tab !== 'cal') $('main').scrollTop = 0;
+});
+document.addEventListener('click', function (e) {
+  var el = e.target.closest ? e.target.closest('[data-act]') : null; if (!el) return;
+  var act = el.getAttribute('data-act'), main = $('main');
+  if (act === 'new') { keepCalScroll(); openForm({}); }
+  else if (act === 'edit') {
+    var id = el.getAttribute('data-id'), r = null;
+    store.res.forEach(function (x) { if (x.id === id) r = x; });
+    if (r) { keepCalScroll(); openForm({ id: r.id, guest: r.guest, apts: [r.apt], from: r.from, to: r.to, persons: r.persons || '', status: r.status, note: r.note, ev: r.ev }); }
+  }
+  else if (act === 'newat') {
+    var rect = el.getBoundingClientRect(), W = +main.getAttribute('data-w'), a = +main.getAttribute('data-a');
+    var day = a + Math.max(0, Math.floor((e.clientX - rect.left) / W));
+    keepCalScroll(); openForm({ apts: [el.getAttribute('data-apt')], from: iso(day), to: iso(day + 7) });
+  }
+  else if (act === 'newfree') openForm({ apts: [el.getAttribute('data-apt')], from: ui.freeFrom, to: ui.freeTo });
+  else if (act === 'year') { ui.year += +el.getAttribute('data-d'); ui.calScroll = null; render(); }
+  else if (act === 'zoom') {
+    var oldW = +main.getAttribute('data-w'), centerDay = (main.scrollLeft + (main.clientWidth - LABEL_W) / 2) / oldW;
+    ui.zoom = ui.zoom ? 0 : 1;
+    var newW = ui.zoom ? 24 : 9;
+    ui.calScroll = Math.max(0, centerDay * newW - (main.clientWidth - LABEL_W) / 2); render();
+  }
+  else if (act === 'today') { ui.year = +todayIso().slice(0, 4); ui.calScroll = null; render(); }
+  else if (act === 'lapt') { ui.listApt = el.getAttribute('data-apt'); renderList(); }
+  else if (act === 'backup') doBackup();
+  else if (act === 'copytext') copyText();
+  else if (act === 'pickfile') $('fileIn').click();
+  else if (act === 'pasteimport') { var ta = $('pasteIn'); if (ta && ta.value.trim()) importText(ta.value); else toast('Prvo zalijepi tekst kopije.'); }
+  else if (act === 'fclose') closeForm();
+  else if (act === 'fsave') saveForm();
+  else if (act === 'fdel') deleteForm();
+  else if (act === 'fapt' && ui.form) {
+    var ap = el.getAttribute('data-apt'), f = ui.form, i = f.apts.indexOf(ap);
+    if (f.id) f.apts = [ap];
+    else if (i >= 0) f.apts.splice(i, 1); else f.apts.push(ap);
+    updateFormParts();
+  }
+  else if (act === 'falt' && ui.form) {
+    var f2 = ui.form, old = el.getAttribute('data-old'), j = f2.apts.indexOf(old);
+    if (j >= 0) f2.apts.splice(j, 1, el.getAttribute('data-apt')); else f2.apts.push(el.getAttribute('data-apt'));
+    updateFormParts();
+  }
+  else if (act === 'fstat' && ui.form) { ui.form.status = el.getAttribute('data-s'); updateFormParts(); }
+});
+function onField(e) {
+  var t = e.target;
+  /* 'change' stiže i kad polje samo izgubi fokus; bez stvarne promjene ne crtamo ponovno (inače se izgubi dodir na gumb). */
+  if (t.id === 'q') { if (ui.q === t.value) return; ui.q = t.value; renderList(); return; }
+  if (t.id === 'ff' || t.id === 'ft') {
+    if ((t.id === 'ff' ? ui.freeFrom : ui.freeTo) === t.value) return;
+    var oldFrom = ui.freeFrom;
+    if (t.id === 'ff') {
+      ui.freeFrom = t.value;
+      if (isIso(ui.freeFrom) && isIso(ui.freeTo) && isIso(oldFrom) && dn(ui.freeTo) <= dn(ui.freeFrom)) { ui.freeTo = iso(dn(ui.freeFrom) + Math.max(1, dn(ui.freeTo) - dn(oldFrom))); $('ft').value = ui.freeTo; }
+    } else ui.freeTo = t.value;
+    renderFree(); return;
+  }
+  var k = t.getAttribute && t.getAttribute('data-f');
+  if (!k || !ui.form) return;
+  var f = ui.form, prevFrom = f.from, val = t.type === 'checkbox' ? t.checked : t.value;
+  if (f[k] === val) return;
+  f[k] = val;
+  if (k === 'from' && isIso(f.from) && isIso(prevFrom) && isIso(f.to)) {
+    var len = dn(f.to) - dn(prevFrom);
+    if (len > 0) { f.to = iso(dn(f.from) + len); $('fTo').value = f.to; }
+  }
+  if (k === 'from' || k === 'to') updateFormParts();
+}
+document.addEventListener('input', onField);
+document.addEventListener('change', onField);
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  if ($('dlg').className === 'open') closeDlg(false);
+  else if (ui.form) closeForm();
+});
+
+/* ---------- pokretanje ---------- */
+(function pickYear() {
+  var y = String(ui.year), has = store.res.some(function (r) { return r.from.slice(0, 4) === y || r.to.slice(0, 4) === y; });
+  if (!has && store.res.length) {
+    var tn = dn(todayIso()), best = null;
+    store.res.forEach(function (r) { if (dn(r.to) >= tn && (best === null || dn(r.from) < dn(best.from))) best = r; });
+    if (best) ui.year = +best.from.slice(0, 4);
+  }
+})();
+render();
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
+try {
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+} catch (e) {}
+try {
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) {
+    hot.snapshot(function () { return { tab: ui.tab, year: ui.year, form: ui.form }; });
+    if (hot.ready) hot.ready(function (d) {
+      if (!d) return;
+      if (d.tab) ui.tab = d.tab;
+      if (d.year) ui.year = d.year;
+      clearTools(); render();
+      if (d.form && typeof d.form === 'object' && Array.isArray(d.form.apts)) openForm(d.form);
+    });
+  }
+} catch (e) {}
+})();
+</script>
+</body>
+</html>
